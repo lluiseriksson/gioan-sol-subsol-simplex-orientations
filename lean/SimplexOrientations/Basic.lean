@@ -4,7 +4,7 @@
   and Subsol (2016, arXiv:1602.01641) Conjectures 1 and 2.
 
   Author: Lluis Eriksson
-  Zero external dependencies (Init-only), zero sorry, zero native_decide.
+  Zero external dependencies (Init-only); kernel-checked proofs only.
 -/
 
 namespace SimplexOrientations
