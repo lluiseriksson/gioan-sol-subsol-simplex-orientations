@@ -1,0 +1,55 @@
+name: Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python verification dependencies
+        run: python -m pip install --upgrade pip mpmath pytest matplotlib
+
+      - name: Install Lean 4.36.0 via elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Run Layer 1 (zero-float exact verification)
+        run: python verify/verify_zero_float.py
+
+      - name: Run Layer 2 (50-digit mpmath verification)
+        run: python verify/hp_check.py
+
+      - name: Run Layer 3 (adversarial pytest suite)
+        run: pytest -v -W error tests/
+
+      - name: Run Layer 4 (Pure-Init Lean 4.36.0 + axiom audit)
+        run: |
+          cd lean
+          lake build --wfail
+          AUDIT_OUT="$(lake env lean AuditAxioms.lean 2>&1)"
+          echo "$AUDIT_OUT"
+          if echo "$AUDIT_OUT" | grep -E "sorryAx|Classical\.choice|Lean\.ofReduceBool|Lean\.trustCompiler"; then
+            echo "FORBIDDEN AXIOM DETECTED"
+            exit 1
+          fi
+          if grep -rnE "\bsorry\b|\badmit\b|native_decide" SimplexOrientations/ AuditAxioms.lean; then
+            echo "FORBIDDEN TACTIC DETECTED"
+            exit 1
+          fi
+
+      - name: Run Layer 5 (TeX parity + SHA256SUMS integrity)
+        run: |
+          python scripts/check_tex_parity.py
+          sha256sum --check SHA256SUMS

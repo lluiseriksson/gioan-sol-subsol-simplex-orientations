@@ -1,0 +1,298 @@
+{
+  "Cd_family": {
+    "C4_multilinear_exact_Q": "75180588799/277830000",
+    "direct_cuts": {
+      "d=4": {
+        "distribution": {
+          "0": 105,
+          "1": 133,
+          "2": 17,
+          "3": 1
+        },
+        "nonzero_cuts": 151,
+        "total_cuts": 256
+      },
+      "d=5": {
+        "distribution": {
+          "0": 1433,
+          "1": 1454,
+          "2": 224,
+          "3": 14
+        },
+        "nonzero_cuts": 1692,
+        "total_cuts": 3125
+      }
+    },
+    "peeling_summary": {
+      "d=10": {
+        "certified_nonfixed_projections": 88,
+        "fixed_projections": 22,
+        "total_projections": 110
+      },
+      "d=4": {
+        "certified_nonfixed_projections": 10,
+        "fixed_projections": 10,
+        "total_projections": 20
+      },
+      "d=5": {
+        "certified_nonfixed_projections": 18,
+        "fixed_projections": 12,
+        "total_projections": 30
+      },
+      "d=6": {
+        "certified_nonfixed_projections": 28,
+        "fixed_projections": 14,
+        "total_projections": 42
+      },
+      "d=7": {
+        "certified_nonfixed_projections": 40,
+        "fixed_projections": 16,
+        "total_projections": 56
+      },
+      "d=8": {
+        "certified_nonfixed_projections": 54,
+        "fixed_projections": 18,
+        "total_projections": 72
+      },
+      "d=9": {
+        "certified_nonfixed_projections": 70,
+        "fixed_projections": 20,
+        "total_projections": 90
+      }
+    },
+    "witnesses": {
+      "d=10": {
+        "cut_indices_1based": [
+          1,
+          2,
+          10,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "det": 1
+      },
+      "d=11": {
+        "cut_indices_1based": [
+          1,
+          2,
+          11,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "det": 1
+      },
+      "d=12": {
+        "cut_indices_1based": [
+          1,
+          2,
+          12,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "det": 1
+      },
+      "d=4": {
+        "cut_indices_1based": [
+          1,
+          2,
+          4,
+          4
+        ],
+        "det": 1
+      },
+      "d=5": {
+        "cut_indices_1based": [
+          1,
+          2,
+          5,
+          4,
+          5
+        ],
+        "det": 1
+      },
+      "d=6": {
+        "cut_indices_1based": [
+          1,
+          2,
+          6,
+          4,
+          5,
+          6
+        ],
+        "det": 1
+      },
+      "d=7": {
+        "cut_indices_1based": [
+          1,
+          2,
+          7,
+          4,
+          5,
+          6,
+          7
+        ],
+        "det": 1
+      },
+      "d=8": {
+        "cut_indices_1based": [
+          1,
+          2,
+          8,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "det": 1
+      },
+      "d=9": {
+        "cut_indices_1based": [
+          1,
+          2,
+          9,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "det": 1
+      }
+    }
+  },
+  "ast_zero_float": [
+    0,
+    0,
+    0
+  ],
+  "census": {
+    "d4_census": {
+      "C4_matches_unique_min_10": true,
+      "N4_cut_det_distribution": {
+        "-1": 131,
+        "-2": 5,
+        "0": 119,
+        "1": 1
+      },
+      "N4_det_neg": -322,
+      "N4_det_pos": 2128,
+      "all4_proj_fixed_classes": 19,
+      "conjecture2_counterexamples": 17,
+      "equivalence_classes": 5097,
+      "expansion_fixed_classes": 19,
+      "fixed_classes": 36,
+      "max_abs_cut_det_histogram": {
+        "1": 2,
+        "2": 12,
+        "3": 22
+      },
+      "max_fixed_proj_per_vertex_histogram": {
+        "3": 17,
+        "4": 19
+      },
+      "nonfixed_all_extreme_fixed_classes": 5,
+      "nonfixed_classes": 5061,
+      "tot_fixed_proj_histogram": {
+        "10": 1,
+        "11": 15,
+        "12": 16,
+        "13": 3,
+        "14": 1
+      },
+      "unique_min_10_proj_class": [
+        [
+          0,
+          2,
+          4,
+          3,
+          1
+        ],
+        [
+          0,
+          3,
+          4,
+          1,
+          2
+        ],
+        [
+          3,
+          0,
+          2,
+          1,
+          4
+        ]
+      ]
+    },
+    "low_dims": {
+      "d=1": {
+        "conjecture2_counterexamples": 0,
+        "equivalence_classes": 1,
+        "expansion_fixed_classes": 1,
+        "fixed_classes": 1,
+        "n": 2
+      },
+      "d=2": {
+        "conjecture2_counterexamples": 0,
+        "equivalence_classes": 2,
+        "expansion_fixed_classes": 1,
+        "fixed_classes": 1,
+        "n": 3
+      },
+      "d=3": {
+        "conjecture2_counterexamples": 0,
+        "equivalence_classes": 21,
+        "expansion_fixed_classes": 4,
+        "fixed_classes": 4,
+        "n": 4
+      }
+    }
+  },
+  "cone_and_contraction": {
+    "G1_G2_G3_dets": [
+      0,
+      1
+    ],
+    "a1b1_2x2_values": [
+      -1,
+      0
+    ],
+    "a2b3_2x2_values": [
+      0,
+      1
+    ],
+    "contracted_343_counts": {
+      "0": 165,
+      "1": 146,
+      "2": 30,
+      "3": 2
+    },
+    "contracted_343_values": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "cross_products_count": 9,
+    "det_U": -1
+  }
+}

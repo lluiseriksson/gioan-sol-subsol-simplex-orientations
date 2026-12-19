@@ -1,0 +1,13 @@
+name = "SimplexOrientations"
+version = "0.1.0"
+defaultTargets = ["SimplexOrientations", "AuditAxioms"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "SimplexOrientations"
+
+[[lean_exe]]
+name = "AuditAxioms"
+root = "AuditAxioms"

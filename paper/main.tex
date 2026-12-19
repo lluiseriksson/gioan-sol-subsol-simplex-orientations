@@ -1,0 +1,643 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[margin=2.25cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\raggedbottom
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathcal{E}}
+\newcommand{\B}{\mathcal{B}}
+\newcommand{\C}{\mathcal{C}}
+\newcommand{\Cd}{\mathcal{C}_d}
+\newcommand{\Nd}{\mathcal{N}_4}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\indet}{\text{?}}
+
+\title[Resolution of the Gioan, Sol, and Subsol Conjectures]{Resolution of the Gioan, Sol, and Subsol Conjectures on Simplex Orientations from Coordinate Orderings}
+
+\author{Lluis Eriksson}
+\date{December 19, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Given $n = d + 1$ points in $\R^d$ together with a linear ordering of the points along each of the $d$ coordinate axes, Gioan, Sol, and Subsol (2016, \texttt{arXiv:1602.01641}; preliminary conference version CCCG 2011) asked when these coordinate orderings alone determine affine independence and the orientation of the resulting simplex, that is, the strict sign of the associated $(d+1)\times(d+1)$ affine determinant $\det(M_{\E,\B})$. After solving dimensions $d \in \{2,3\}$, they formulated two general conjectures for arbitrary linear ordering configurations $\C$ in all dimensions $d \ge 1$: Conjecture~1 asserts that $\C$ is fixed if and only if $\C$ is formally fixed (admitting a constant-sign multivariate polynomial expression in the pairwise coordinate differences $x_{e,b}-x_{f,b}$), and Conjecture~2 asserts that $\C$ is fixed if and only if $\C$ is formally fixed by inductive cofactor expansion.
+
+We resolve both conjectures unconditionally in every dimension $d \ge 1$. First (Theorem~\ref{thm:conj1}), we prove Conjecture~1 in all dimensions $d \ge 1$ ($n = d+1 \ge 2$) via an exact adjacent-gap multilinear expansion of $\det(M_{\E,\B})$ whose coefficients are the $(0,1)$ cut-matrix determinants $c_{\C}(t) \in \Z$ ($t \in \{1,\dots,d\}^d$): a linear ordering configuration $\C$ is fixed if and only if all nonzero $c_{\C}(t)$ share a common strict sign, which directly yields a constant-sign unit-coefficient formal expression in adjacent differences. Second (Theorem~\ref{thm:conj2}), we disprove Conjecture~2 in every dimension $d \ge 4$ ($n \ge 5$), establishing the sharp dimension threshold $d \le 3$ (true, by Gioan, Sol, and Subsol) versus $d \ge 4$ (false). Our explicit infinite family $\Cd$ ($d = m + 4 \ge 4$) reduces every cut determinant via a unimodular cycle-edge change of basis and a directed-forest Schur complement to a $3\times 3$ determinant whose rows lie in explicit nonnegative integer cones with all $9$ basis cross products in $\{0,1\}^3$, proving $c_{\Cd}(t) \in \{0,1,2,3\}$ with explicit unit witness $+1$; hence $\Cd$ is fixed for every $d \ge 4$. Third (Theorem~\ref{thm:proj-spectrum}), we determine the exact projection spectrum of $\Cd$ for every $d \ge 4$: out of the $d(d+1)$ induced $(d-1)$-dimensional projections, exactly $2d+2$ are fixed (the $2d$ extreme pairs plus two non-extreme pairs) and all remaining $d^2-d-2$ are non-fixed, leaving at most $3$ fixed projections per vertex and refuting both Conjecture~2 and the higher-dimensional all-projections-fixed necessity criterion. Fourth (Theorem~\ref{thm:d4-census}), an exact-integer exhaustive classification of all $5{,}097$ equivalence classes in dimension $d = 4$ (matching OEIS A201973) shows that exactly $36$ classes are fixed ($19$ formally fixed by expansion and $17$ counterexamples to Conjecture~2), identifies $\C_4$ as the unique fixed class attaining the minimum count of $10$ fixed projections, and exhibits exactly $5$ non-fixed classes whose $8$ extreme projections are all fixed, showing that the higher-dimensional analogue of the extreme-vertex non-fixity characterization also fails at $d = 4$. All finite algebraic cores, the $d=4$ witness certificates, and the general dominance inequality are additionally kernel-checked in pure-Init Lean~4.36.0 alongside zero-float Python and 50-digit \texttt{mpmath} verification scripts.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Let $\E = \{e_1, \dots, e_n\}$ be a finite set of $n = d + 1 \ge 2$ point labels and let $\B = \{b_1, \dots, b_d\}$ be an ordered set of $d \ge 1$ coordinate axes. A \emph{linear ordering configuration} $\C = (<_{b_1}, \dots, <_{b_d})$ on $(\E, \B)$ specifies a strict linear ordering $<_{b_k}$ on $\E$ for each coordinate $b_k \in \B$. A real point realization $X = (x_{e, b})_{e \in \E,\, b \in \B} \in \R^{n \times d}$ \emph{satisfies} $\C$ if $x_{e, b_k} < x_{f, b_k}$ whenever $e <_{b_k} f$; we denote by $R(\C) \subset \R^{n \times d}$ the nonempty open convex cone of all realizations satisfying $\C$.
+
+Consider the generic $(d+1) \times (d+1)$ affine orientation matrix
+\begin{equation}\label{eq:generic-M}
+M_{\E,\B}(X) \;=\;
+\begin{pmatrix}
+1 & 1 & \cdots & 1 \\
+x_{e_1, b_1} & x_{e_2, b_1} & \cdots & x_{e_n, b_1} \\
+\vdots & \vdots & \ddots & \vdots \\
+x_{e_1, b_d} & x_{e_2, b_d} & \cdots & x_{e_n, b_d}
+\end{pmatrix}.
+\end{equation}
+Following Gioan, Sol, and Subsol~\cite{GioanSolSubsol2011,GioanSolSubsol2016}, a linear ordering configuration $\C$ is called \emph{fixed} if $\det(M_{\E,\B}(X))$ has the same strict sign ($>0$ everywhere, or $<0$ everywhere) for all $X \in R(\C)$; otherwise $\C$ is \emph{non-fixed}. By Lemma~1 of~\cite{GioanSolSubsol2016}, $\C$ is non-fixed if and only if there exist $X^+, X^- \in R(\C)$ with $\det(M_{\E,\B}(X^+)) > 0$ and $\det(M_{\E,\B}(X^-)) < 0$, equivalently if and only if there exists $X^0 \in R(\C)$ with $\det(M_{\E,\B}(X^0)) = 0$. Two linear ordering configurations on $(\E,\B)$ are \emph{equivalent} if they coincide up to a permutation of $\E$ (relabeling points), a permutation of $\B$ (reordering coordinates), and reversing any subset of the coordinate orderings $<_{b_k}$ (reflecting coordinate axes).
+
+Motivated by oriented matroid encodings of three-dimensional anatomical landmark configurations~\cite{BjornerEtAl1999,GioanSolSubsol2012,Sol2013}, and contrasting this setting with classical sign-nonsingular (SNS) matrices~\cite{BrualdiShader1995}, Gioan, Sol, and Subsol~\cite{GioanSolSubsol2016} introduced two symbolic notions of fixity for a linear ordering configuration $\C$:
+
+\begin{itemize}[leftmargin=1.8em]
+\item \emph{Formal fixity.} Each pairwise coordinate difference $x_{e,b} - x_{f,b}$ ($e \neq f$, $b \in \B$) carries a formal sign $\sigma_{\C}(x_{e,b}-x_{f,b}) \in \{+, -\}$ ($+$ if $f <_b e$, $-$ if $e <_b f$). A formal expression of the polynomial $\det(M_{\E,\B})$ as a sum (or difference) of unit-coefficient multivariate monomials in the symbols $x_{e,b}-x_{f,b}$ is evaluated under the sign arithmetic $+ \cdot + = - \cdot - = +$, $+ \cdot - = - \cdot + = -$, $+ + + = + - (-) = +$, $- + (-) = - - (+) = -$, and $+ + (-) = \indet$, with any operation involving $\indet$ yielding $\indet$. The configuration $\C$ is \emph{formally fixed} if $\det(M_{\E,\B})$ admits such a formal expression whose formal sign belongs to $\{+, -\}$.
+\item \emph{Formal fixity by expansion.} For any distinct $e_i, e_j \in \E$, subtracting column $e_j$ from column $e_i$ and expanding along column $e_i$ gives
+\begin{equation}\label{eq:cofactor-expansion}
+\det(M_{\E,\B}) \;=\; \sum_{k=1}^{d} (-1)^{i+k+1}\,(x_{e_i, b_k} - x_{e_j, b_k})\,\det\!\bigl(M_{\E\setminus\{e_i\},\,\B\setminus\{b_k\}}\bigr).
+\end{equation}
+Let $\C_{i,k}$ denote the $(d-1)$-dimensional configuration induced by $\C$ on $(\E\setminus\{e_i\}, \B\setminus\{b_k\})$ by restricting each remaining ordering to $\E\setminus\{e_i\}$. The configuration $\C$ is \emph{formally fixed by expansion} if there exists a pair $(e_i, e_j)$ ($e_i \neq e_j$) such that every induced configuration $\C_{i,k}$ ($1 \le k \le d$) is fixed with sign $\sigma_{\C_{i,k}} \in \{+,-\}$ and all $d$ products $(-1)^{i+k+1}\,\sigma_{\C}(x_{e_i,b_k}-x_{e_j,b_k})\,\sigma_{\C_{i,k}}$ ($1 \le k \le d$) have the same sign.
+\end{itemize}
+
+Observations~1 and~2 of~\cite{GioanSolSubsol2016} note the immediate implications
+\[
+\text{formally fixed by expansion} \;\Longrightarrow\; \text{fixed}, \qquad \text{formally fixed} \;\Longrightarrow\; \text{fixed}.
+\]
+In dimensions $d = 2$ ($n=3$) and $d = 3$ ($n=4$), Gioan, Sol, and Subsol proved that all three notions coincide (Theorems~2 and~3 of~\cite{GioanSolSubsol2016}), and further proved for $d = 3$ that $\C$ is non-fixed if and only if some $e \in \E$ is extreme (minimal or maximal) in some $<_b$ with non-fixed induced projection $(\E\setminus\{e\}, \B\setminus\{b\})$ (Theorem~4 of~\cite{GioanSolSubsol2016}, converse to the all-dimension Lemma~3 of~\cite{GioanSolSubsol2016}), and that every fixed configuration in $d = 3$ has at least one vertex whose induced projections are all fixed (Proposition~4 of~\cite{GioanSolSubsol2016}). They posed the following two general conjectures for arbitrary linear ordering configurations $\C$ on $(\E, \B)$:
+\begin{quote}
+\textbf{Conjecture~1} (\cite[Section~3, Conjecture~1]{GioanSolSubsol2016}). \emph{Let $\C$ be a linear ordering configuration on $(\E, \B)$. Then $\C$ is fixed if and only if $\C$ is formally fixed.}
+
+\textbf{Conjecture~2} (\cite[Section~3, Conjecture~2]{GioanSolSubsol2016}). \emph{Let $\C$ be a linear ordering configuration on $(\E, \B)$. Then $\C$ is fixed if and only if $\C$ is formally fixed by expansion.}
+\end{quote}
+
+\subsection{Main results}\label{sec:main-results}
+
+This paper completely resolves Conjectures~1 and~2 of Gioan, Sol, and Subsol~\cite{GioanSolSubsol2016} across all dimensions $d \ge 1$ ($n = d+1 \ge 2$), together with the higher-dimensional behaviour of their projection criteria and the exhaustive dimension-$4$ classification:
+
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Proof of Conjecture~1 in all dimensions $d \ge 1$ (Theorem~\ref{thm:conj1}).}
+For every integer $d \ge 1$ ($n = d+1 \ge 2$) and every linear ordering configuration $\C$ on $(\E, \B)$, expressing each coordinate in terms of its $d$ adjacent differences $d_{k,s} = x_{e_{\pi_k(s+1)}, b_k} - x_{e_{\pi_k(s)}, b_k} > 0$ yields the exact multilinear polynomial identity
+\[
+\det(M_{\E,\B}) \;=\; \sum_{t \in \{1,\dots,d\}^d} c_{\C}(t) \prod_{k=1}^{d} d_{k, t_k},
+\]
+where $c_{\C}(t) \in \Z$ is the determinant of the $(0,1)$ cut matrix $M_{\C}(t)$. At least one $c_{\C}(t)$ is nonzero, and $\C$ is fixed if and only if all nonzero $c_{\C}(t)$ ($t \in \{1,\dots,d\}^d$) share a common strict sign, which is equivalent to $\C$ being formally fixed (representing each nonzero $c_{\C}(t)$ as $|c_{\C}(t)|$ unit-coefficient copies of $\pm \prod_{k=1}^d d_{k,t_k}$). Combined with Proposition~1 of~\cite{GioanSolSubsol2016}, this also characterizes fixity for partial ordering configurations in every dimension $d \ge 1$ (Corollary~\ref{cor:partial}).
+
+\item \textbf{Disproof of Conjecture~2 in all dimensions $d \ge 4$ (Theorem~\ref{thm:conj2}).}
+For every dimension $d = m + 4 \ge 4$ ($m \ge 0$, $n = d+1 = m+5$), we construct an explicit linear ordering configuration $\Cd$ on $\E_d = \{a_0, a_1, a_2, w_0, w_1, \dots, w_{m+1}\}$ and $\B_d = \{b_1, b_2, b_3, g_1, \dots, g_{m+1}\}$. Via an explicit unimodular column transformation ($\det Q = (-1)^{m+1}$) and a Schur complement over the functional digraph of the rows $g_1, \dots, g_{m+1}$, every cut determinant $c_{\Cd}(t)$ equals either $0$ or the $3\times 3$ determinant of a triple of contracted rows lying in nonnegative integer cones $\N G_1, \N G_2, \N G_3$ whose basis cross products all lie in $\{0,1\}^3$. Hence $c_{\Cd}(t) \in \{0,1,2,3\}$ for every $t \in \{1,\dots,d\}^d$ with explicit witness $+1$, so $\Cd$ is fixed with positive orientation for every $d \ge 4$. Yet every vertex of $\Cd$ admits a non-fixed induced $(d-1)$-dimensional projection, so $\Cd$ is not formally fixed by expansion for any $d \ge 4$. Combined with Theorems~2 and~3 of~\cite{GioanSolSubsol2016} (and trivial $d = 1$), Conjecture~2 holds if and only if $d \in \{1,2,3\}$.
+
+\item \textbf{Exact projection spectrum of $\Cd$ for all $d \ge 4$ (Theorem~\ref{thm:proj-spectrum}).}
+For every $d \ge 4$, among all $d(d+1)$ induced $(d-1)$-dimensional projections $(\E_d\setminus\{v\}, \B_d\setminus\{c\})$ of $\Cd$, exactly $2d+2$ are fixed (the $2d$ extreme pairs together with the two non-extreme pairs $(a_1, b_1)$ and $(a_2, b_3)$) and all remaining $d^2 - d - 2$ are non-fixed, each proved non-fixed by an explicit extreme-peeling sequence of length at most $m+1$ reaching two identical or reversed linear orderings. Per vertex, the number of fixed projections is $3$ for $a_0$, $1$ for $w_0$, and $2$ for every other vertex, so the fraction of fixed projections decays as $\frac{2d+2}{d(d+1)} = O(1/d)$ and the higher-dimensional analogue of Proposition~4 of~\cite{GioanSolSubsol2016} fails in every dimension $d \ge 4$.
+
+\item \textbf{Exact dimension-$4$ classification and failure of the extreme-vertex non-fixity criterion (Theorem~\ref{thm:d4-census}).}
+An exact-integer exhaustive enumeration of all $5{,}097$ equivalence classes of linear ordering configurations in dimension $d = 4$ ($n = 5$, matching OEIS~A201973~\cite{OEISA201973}) establishes that exactly $36$ classes are fixed and $5{,}061$ are non-fixed. Among the $36$ fixed classes, exactly $19$ are formally fixed by expansion (coinciding identically with the $19$ fixed classes having a vertex with all $4$ projections fixed) and $17$ fail both formal fixity by expansion and the all-projections-fixed condition (every vertex having at most $3$ fixed projections). Our base configuration $\C_4$ is the unique fixed class in dimension $4$ achieving the global minimum of $10$ fixed projections out of $20$. Furthermore, among the $5{,}061$ non-fixed classes in dimension $4$, exactly $5$ have all $8$ extreme projections fixed, explicitly witnessed by $\Nd$ (which attains $\det = +2128$ and $\det = -322$ on explicit integer realizations), showing that the higher-dimensional analogue of Theorem~4 of~\cite{GioanSolSubsol2016} also fails at $d = 4$.
+\end{enumerate}
+
+\section{Adjacent-Gap Multilinear Expansion and Proof of Conjecture~1}\label{sec:conj1}
+
+Let $d \ge 1$ and $n = d + 1$, with $\E = \{e_1, \dots, e_n\}$ and $\B = \{b_1, \dots, b_d\}$. For each coordinate $b_k \in \B$, write the linear ordering $<_{b_k}$ of $\C$ as
+\[
+e_{\pi_k(1)} <_{b_k} e_{\pi_k(2)} <_{b_k} \cdots <_{b_k} e_{\pi_k(n)},
+\]
+where $\pi_k$ is a bijection from $\{1, \dots, n\}$ to $\{1, \dots, n\}$. Define the $d^2$ \emph{adjacent coordinate differences}
+\begin{equation}\label{eq:adj-gaps}
+d_{k, s} \;:=\; x_{e_{\pi_k(s+1)}, b_k} - x_{e_{\pi_k(s)}, b_k} \qquad (1 \le k \le d,\; 1 \le s \le d).
+\end{equation}
+For each $k \in \{1, \dots, d\}$ and $s \in \{1, \dots, d\}$, define the \emph{upper cut} $S_{k, s} := \{e_{\pi_k(s+1)}, \dots, e_{\pi_k(n)}\} \subset \E$ and its row indicator vector $\mathbf{1}_{S_{k,s}} \in \{0, 1\}^n$, whose $j$-th entry is $1$ if $e_j \in S_{k,s}$ and $0$ otherwise. For any cut tuple $t = (t_1, \dots, t_d) \in \{1, \dots, d\}^d$, define the $(d+1)\times(d+1)$ \emph{cut matrix} and its integer \emph{cut determinant} by
+\begin{equation}\label{eq:cut-matrix}
+M_{\C}(t) \;:=\;
+\begin{pmatrix}
+\mathbf{1}_{\E} \\
+\mathbf{1}_{S_{1, t_1}} \\
+\vdots \\
+\mathbf{1}_{S_{d, t_d}}
+\end{pmatrix},
+\qquad
+c_{\C}(t) \;:=\; \det\!\bigl(M_{\C}(t)\bigr) \in \Z,
+\end{equation}
+where $\mathbf{1}_{\E} = (1, 1, \dots, 1) \in \Z^n$.
+
+\begin{theorem}[Adjacent-Gap Multilinear Expansion and Proof of Conjecture~1]\label{thm:conj1}
+Let $d \ge 1$ ($n = d + 1 \ge 2$) and let $\C$ be any linear ordering configuration on $(\E, \B)$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item As an identity in the polynomial ring $\Z[x_{e,b} : e \in \E,\, b \in \B]$,
+\begin{equation}\label{eq:multilinear-id}
+\begin{aligned}
+\det\!\bigl(M_{\E,\B}\bigr)
+&\;=\; \sum_{t \in \{1,\dots,d\}^d} c_{\C}(t) \prod_{k=1}^{d} d_{k, t_k} \\
+&\;=\; \sum_{t \in \{1,\dots,d\}^d} c_{\C}(t) \prod_{k=1}^{d} \bigl(x_{e_{\pi_k(t_k+1)}, b_k} - x_{e_{\pi_k(t_k)}, b_k}\bigr).
+\end{aligned}
+\end{equation}
+\item At least one cut determinant $c_{\C}(t)$ ($t \in \{1, \dots, d\}^d$) is nonzero.
+\item The following three conditions are equivalent:
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em]
+\item $\C$ is fixed;
+\item all nonzero cut determinants $c_{\C}(t)$ ($t \in \{1,\dots,d\}^d$) have the same strict sign (all positive, or all negative);
+\item $\C$ is formally fixed.
+\end{enumerate}
+\end{enumerate}
+In particular, Conjecture~1 of Gioan, Sol, and Subsol~\cite{GioanSolSubsol2016} holds in every dimension $d \ge 1$.
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} For each $k \in \{1, \dots, d\}$ and every $r \in \{1, \dots, n\}$, telescoping adjacent differences along $<_{b_k}$ yields
+\[
+x_{e_{\pi_k(r)}, b_k} - x_{e_{\pi_k(1)}, b_k} \;=\; \sum_{s=1}^{r-1} d_{k, s} \;=\; \sum_{s=1}^{d} d_{k, s}\,\mathbf{1}_{S_{k, s}}\!\bigl(e_{\pi_k(r)}\bigr).
+\]
+Equivalently, subtracting $x_{e_{\pi_k(1)}, b_k}$ times the top all-ones row $\mathbf{1}_{\E}$ from row $k$ of $M_{\E,\B}$ leaves $\det(M_{\E,\B})$ unchanged and replaces row $k$ by the linear combination $\sum_{s=1}^{d} d_{k, s}\,\mathbf{1}_{S_{k,s}}$. Expanding $\det(M_{\E,\B})$ by multilinearity across rows $1, \dots, d$ immediately produces~\eqref{eq:multilinear-id}.
+
+\textbf{(b)} Observe that the $d^2$ variables $d_{k,s}$ ($1 \le k, s \le d$) are algebraically independent over $\R$: for any prescribed array $(d_{k,s}) \in \R^{d \times d}$, setting $x_{e_{\pi_k(r)}, b_k} := \sum_{s=1}^{r-1} d_{k,s}$ gives a point $X \in \R^{n \times d}$ realizing those exact differences, and $X \in R(\C)$ if and only if $d_{k,s} > 0$ for all $k, s$. Moreover, the polynomial $\det(M_{\E,\B}(X))$ is not identically zero on $\R^{n \times d}$ (for instance, choosing $e_1, \dots, e_n$ to be the standard simplex vertices $0, u_1, \dots, u_d \in \R^d$ gives $\det = \pm 1$). Since $R(\C)$ is a nonempty open subset of $\R^{n \times d}$, $\det(M_{\E,\B})$ cannot vanish identically on $R(\C)$, so by~\eqref{eq:multilinear-id} at least one coefficient $c_{\C}(t)$ is nonzero.
+
+\textbf{(c)} We prove (ii) $\Rightarrow$ (iii) $\Rightarrow$ (i) $\Rightarrow$ (ii).
+
+\emph{(ii) $\Rightarrow$ (iii).} Suppose all nonzero $c_{\C}(t)$ have strict sign $\varepsilon \in \{+, -\}$. By~(b), the set $T_{\neq 0} := \{t \in \{1,\dots,d\}^d : c_{\C}(t) \neq 0\}$ is nonempty. In~\eqref{eq:multilinear-id}, omit all terms with $c_{\C}(t) = 0$, and write each nonzero term $c_{\C}(t) \prod_{k=1}^d d_{k, t_k}$ as the sum of $|c_{\C}(t)|$ identical unit-coefficient copies of $\varepsilon \prod_{k=1}^d (x_{e_{\pi_k(t_k+1)}, b_k} - x_{e_{\pi_k(t_k)}, b_k})$. Since $e_{\pi_k(t_k)} <_{b_k} e_{\pi_k(t_k+1)}$, every factor $x_{e_{\pi_k(t_k+1)}, b_k} - x_{e_{\pi_k(t_k)}, b_k}$ has formal sign $+$. Consequently every monomial in this expanded expression has formal sign $\varepsilon$, and because $+ + + = +$ and $- + (-) = -$ with at least one term present, the entire formal expression evaluates to $\varepsilon \neq \indet$. Thus $\C$ is formally fixed.
+
+\emph{(iii) $\Rightarrow$ (i).} This is Observation~1 of~\cite{GioanSolSubsol2016}: any realization $X \in R(\C)$ gives each difference $x_{e,b}-x_{f,b}$ the exact real sign matching its formal sign, so a formal expression evaluating to $\varepsilon \in \{+, -\}$ evaluates to a strictly positive (if $\varepsilon = +$) or strictly negative (if $\varepsilon = -$) real number for every $X \in R(\C)$.
+
+\emph{(i) $\Rightarrow$ (ii).} We prove the contrapositive. Suppose~(ii) fails; by~(b), there exist $t^+, t^- \in \{1, \dots, d\}^d$ with $c_{\C}(t^+) \ge 1$ and $c_{\C}(t^-) \le -1$. For any cut tuple $t^* \in \{1, \dots, d\}^d$ with $c_0 := |c_{\C}(t^*)| \ge 1$, set
+\[
+R \;:=\; \sum_{t \in \{1,\dots,d\}^d \setminus \{t^*\}} |c_{\C}(t)| \;\ge\; 0,
+\qquad
+M \;:=\; R + 2 \;\ge\; 2,
+\]
+and define the positive gap array $d^{(t^*)}_{k, s} := M$ if $s = t^*_k$ and $d^{(t^*)}_{k, s} := 1$ otherwise. Let $X(t^*) \in R(\C)$ be the corresponding integer realization $x_{e_{\pi_k(r)}, b_k} := \sum_{s=1}^{r-1} d^{(t^*)}_{k,s}$. For every $t \neq t^*$, at most $d - 1$ coordinates satisfy $t_k = t^*_k$, so $\prod_{k=1}^{d} d^{(t^*)}_{k, t_k} \le M^{d-1}$. Hence by~\eqref{eq:multilinear-id},
+\begin{align*}
+\Bigl|\det\!\bigl(M_{\E,\B}(X(t^*))\bigr) - c_{\C}(t^*)\,M^d\Bigr|
+&\;=\; \Bigl|\sum_{t \neq t^*} c_{\C}(t) \prod_{k=1}^{d} d^{(t^*)}_{k, t_k}\Bigr| \\
+&\;\le\; R\,M^{d-1} \;<\; (R+2)\,M^{d-1} \;=\; M^d \;\le\; c_0\,M^d,
+\end{align*}
+because $M = R + 2 > R$ and $M^{d-1} \ge 1$ (this strict inequality $R(R+2)^{d-1} < c_0(R+2)^d$ for all $d \ge 1$, $c_0 \ge 1$, $R \ge 0$ is also formally checked in Lean as \texttt{multilinear\_dominance\_pos}). Therefore $\sgn(\det(M_{\E,\B}(X(t^*)))) = \sgn(c_{\C}(t^*))$. Applying this construction to $t^+$ and $t^-$ produces integer realizations $X(t^+), X(t^-) \in R(\C)$ with $\det(M_{\E,\B}(X(t^+))) > 0$ and $\det(M_{\E,\B}(X(t^-))) < 0$, so $\C$ is non-fixed.
+\end{proof}
+
+\begin{corollary}[Partial ordering configurations]\label{cor:partial}
+Let $d \ge 1$ ($n = d+1 \ge 2$) and let $\C_{\mathrm{part}}$ be a partial ordering configuration on $(\E, \B)$. By Proposition~1 of~\cite{GioanSolSubsol2016} and Theorem~\ref{thm:conj1}, $\C_{\mathrm{part}}$ is fixed if and only if all nonzero cut determinants $c_{\C}(t)$ across all linear extensions $\C$ of $\C_{\mathrm{part}}$ and all $t \in \{1, \dots, d\}^d$ share a common strict sign.
+\end{corollary}
+
+\begin{remark}\label{rem:cut-coeff-size}
+Although Theorem~\ref{thm:conj1}(a) expresses $\det(M_{\E,\B})$ with integer coefficients $c_{\C}(t)$, in dimension $d \ge 4$ a fixed configuration need not have $c_{\C}(t) \in \{-1, 0, 1\}$. As shown in Theorems~\ref{thm:conj2} and~\ref{thm:d4-census}, $22$ of the $36$ fixed equivalence classes in $d = 4$ (including our family $\Cd$ for all $d \ge 4$) attain $c_{\C}(t) = 3$. Writing $c_{\C}(t) \cdot m_t$ as $|c_{\C}(t)|$ unit-coefficient copies of $\pm m_t$ strictly satisfies the formal-fixity grammar of~\cite[Section~3]{GioanSolSubsol2016}.
+\end{remark}
+
+\section{Cycle-Contraction Family \texorpdfstring{$\Cd$}{C\_d} and Disproof of Conjecture~2 for All \texorpdfstring{$d \ge 4$}{d >= 4}}\label{sec:conj2}
+
+We now construct an explicit infinite family of linear ordering configurations $\Cd$ for every dimension $d \ge 4$ that are fixed yet fail Conjecture~2 (and fail even the weaker all-projections-fixed condition).
+
+\begin{definition}[The cycle-contraction family $\Cd$]\label{def:Cd}
+Let $d = m + 4 \ge 4$ ($m \ge 0$) and $n = d + 1 = m + 5$. Set
+\[
+\E_d \;:=\; \{a_0, a_1, a_2, w_0, w_1, \dots, w_m, w_{m+1}\},
+\qquad
+\B_d \;:=\; \{b_1, b_2, b_3, g_1, g_2, \dots, g_{m+1}\},
+\]
+ordered in the matrix $M_{\E_d, \B_d}$ with column order $a_0, a_1, a_2, w_0, w_1, \dots, w_{m+1}$ and row order $0, b_1, b_2, b_3, g_1, \dots, g_{m+1}$. Define the linear ordering configuration $\Cd$ on $(\E_d, \B_d)$ by:
+\begin{align*}
+b_1 &: \; a_0 < a_1 < a_2 < w_0 < w_1 < \cdots < w_m < w_{m+1}, \\
+b_2 &: \; a_2 < a_1 < w_{m+1} < w_m < \cdots < w_1 < w_0 < a_0, \\
+b_3 &: \; a_0 < a_2 < w_{m+1} < w_m < \cdots < w_1 < w_0 < a_1, \\
+g_r &: \; w_{r-1} < \cdots < w_0 < a_0 < a_2 < a_1 < w_{m+1} < \cdots < w_r \quad (1 \le r \le m+1).
+\end{align*}
+\end{definition}
+
+For $m = 0$ ($d = 4$, $n = 5$), identifying $(a_0, a_1, a_2, w_0, w_1) = (0, 1, 2, 3, 4)$, the four linear orderings of $\C_4$ are simply
+\begin{align*}
+b_1 &: \; 0<1<2<3<4, & b_2 &: \; 2<1<4<3<0, \\
+b_3 &: \; 0<2<4<3<1, & g_1 &: \; 3<0<2<1<4.
+\end{align*}
+Observe the key combinatorial geometry of $\Cd$: consider the directed $(m+5)$-cycle
+\begin{equation}\label{eq:cycle}
+w_0 \xrightarrow{e_1} a_0 \xrightarrow{e_2} a_2 \xrightarrow{e_3} a_1 \xrightarrow{e_4} w_{m+1} \xrightarrow{f_{m+1}} w_m \xrightarrow{f_m} \cdots \xrightarrow{f_2} w_1 \xrightarrow{f_1} w_0
+\end{equation}
+illustrated in Figure~\ref{fig:cycle-proj}(a). Each linear ordering $g_r$ ($1 \le r \le m+1$) is obtained from $C_{m+5}$ by deleting the single directed edge $f_r : w_r \to w_{r-1}$, starting at $w_{r-1}$ and following $C_{m+5}$ forward to $w_r$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{../figures/fig_cycle_contraction.pdf}
+\caption{(a) Directed cycle $C_{m+5}$ underlying $\Cd$ (shown for $d=6$, $m=2$), partitioning its edges into $4$ terminal edges $e_1,e_2,e_3,e_4$ and $m+1$ contracted edges $f_1,\dots,f_{m+1}$. (b) Exact induced-projection sign structure of $\C_6$: out of $42$ induced $5$-dimensional projections, exactly $2d+2 = 14$ are fixed ($12$ extreme pairs marked \texttt{F} and $2$ non-extreme pairs $(a_1,b_1),(a_2,b_3)$ marked \texttt{F*}), while the remaining $28$ are non-fixed ($\pm$). Every vertex has at most $3$ fixed projections.}
+\label{fig:cycle-proj}
+\end{figure}
+
+\begin{lemma}[Cycle-edge Schur-complement reduction]\label{lem:schur}
+Let $d = m + 4 \ge 4$ ($m \ge 0$) and let $t = (t_1, t_2, t_3; s_1, \dots, s_{m+1}) \in \{1, \dots, d\}^d$ be any cut tuple of $\Cd$. For each $r \in \{1, \dots, m+1\}$, let $h_r \in \{e_1, e_2, e_3, e_4, f_1, \dots, f_{m+1}\} \setminus \{f_r\}$ be the unique directed edge of $C_{m+5}$ crossed by cut $s_r$ in $g_r$. Form the directed functional graph $\Gamma(s)$ on vertex set $\{1, \dots, m+1\}$ with a directed edge $r \to j$ whenever $h_r = f_j$ (and no outgoing edge from $r$ when $h_r \in \{e_1, e_2, e_3, e_4\}$).
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item If $\Gamma(s)$ contains a directed cycle, then $c_{\Cd}(t) = 0$.
+\item If $\Gamma(s)$ is acyclic, then every $r \in \{1, \dots, m+1\}$ has a unique terminal root $\rho(r) \in \{e_1, e_2, e_3, e_4\}$ reached by following directed edges in $\Gamma(s)$, and
+\begin{equation}\label{eq:schur-det}
+c_{\Cd}(t) \;=\; \det\!\begin{pmatrix} u_1 \\ u_2 \\ u_3 \end{pmatrix},
+\end{equation}
+where $u_1 \in R_1$, $u_2 \in R_2$, and $u_3 \in R_3$ are the first three coordinates of the contracted sum-zero $4$-vectors in the finite sets
+\begin{align*}
+R_1 &\;=\; \bigl\{(-1,1,0),\; (-1,1,-1),\; (-1,0,0),\; (0,-1,0),\; (0,0,-1),\; (0,0,0)\bigr\}, \\
+R_2 &\;=\; \bigl\{(0,-1,1),\; (0,-1,0),\; (1,-1,0),\; (0,0,0)\bigr\}, \\
+R_3 &\;=\; \bigl\{(-1,1,0),\; (-1,0,1),\; (0,0,1),\; (-1,1,1),\; (-1,0,2)\bigr\}.
+\end{align*}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $M = M_{\Cd}(t)$ be the $(m+5)\times(m+5)$ cut matrix with columns $a_0, a_1, a_2, w_0, w_1, \dots, w_{m+1}$ and rows $0, b_1, b_2, b_3, g_1, \dots, g_{m+1}$. Define the $(m+5)\times(m+5)$ column-change matrix $Q$ mapping the standard columns to the basis
+\[
+\bigl(w_0;\; e_1, e_2, e_3;\; f_1, f_2, \dots, f_{m+1}\bigr),
+\]
+where each directed edge $\alpha = (u \to v)$ of $C_{m+5}$ represents the column difference $\operatorname{col}(v) - \operatorname{col}(u)$, namely:
+\[
+e_1 = a_0 - w_0, \quad e_2 = a_2 - a_0, \quad e_3 = a_1 - a_2, \quad f_j = w_{j-1} - w_j \;\; (1 \le j \le m+1).
+\]
+Notice that the remaining cycle edge $e_4 = w_{m+1} - a_1$ satisfies $e_1 + e_2 + e_3 + e_4 + \sum_{j=1}^{m+1} f_j = 0$, so every row vector $\mathbf{1}_S$ satisfies $\sum_{\alpha \in C_{m+5}} \mathbf{1}_S(\alpha) = 0$. To compute $\det(Q)$, permute the rows of $Q$ from $(a_0, a_1, a_2, w_0, w_1, \dots, w_{m+1})$ to $(w_0, a_0, a_1, a_2, w_1, \dots, w_{m+1})$ (three adjacent transpositions, sign $(-1)^3 = -1$). In this row ordering $Q$ is block lower-triangular with three diagonal blocks:
+\begin{itemize}[leftmargin=1.8em]
+\item the $1\times 1$ block $(1)$ on $(w_0; w_0)$, of determinant $+1$;
+\item the $3\times 3$ block $\begin{psmallmatrix} 1 & -1 & 0 \\ 0 & 0 & 1 \\ 0 & 1 & -1 \end{psmallmatrix}$ on $(a_0, a_1, a_2; e_1, e_2, e_3)$, of determinant $-1$;
+\item the $(m+1)\times(m+1)$ upper-triangular block on $(w_1,\dots,w_{m+1}; f_1,\dots,f_{m+1})$ whose diagonal entries are all $-1$, of determinant $(-1)^{m+1}$.
+\end{itemize}
+Hence
+\begin{equation}\label{eq:detQ}
+\det(Q) \;=\; (-1)^3 \cdot 1 \cdot (-1) \cdot (-1)^{m+1} \;=\; (-1)^{m+1}.
+\end{equation}
+
+In the transformed matrix $MQ$, row $0$ is $(1, 0, \dots, 0)$, so $\det(MQ) = \det(D)$ where $D$ is the $(m+4)\times(m+4)$ submatrix obtained by deleting row $0$ and column $w_0$, partitioned as
+\[
+D \;=\; \begin{pmatrix} A & B \\ C & L \end{pmatrix},
+\]
+with rows $(b_1, b_2, b_3)$ on top, rows $(g_1, \dots, g_{m+1})$ on bottom, columns $(e_1, e_2, e_3)$ on the left, and columns $(f_1, \dots, f_{m+1})$ on the right.
+
+Now inspect each bottom row $g_r$ ($1 \le r \le m+1$). Because $g_r$ traverses $C_{m+5}$ forward from $w_{r-1}$ to $w_r$, the cut $s_r$ crosses the directed edge $h_r \neq f_r$, assigning $0$ to the initial arc from $w_{r-1}$ to the tail of $h_r$ and $1$ to the complementary arc from the head of $h_r$ to $w_r$. Consequently, for every directed edge $\alpha \in C_{m+5}$,
+\[
+\mathbf{1}_{S_{g_r, s_r}}(\alpha) \;=\;
+\begin{cases}
++1 & \text{if } \alpha = h_r, \\
+-1 & \text{if } \alpha = f_r, \\
+0 & \text{otherwise.}
+\end{cases}
+\]
+Restricting to the basis columns $(e_1, e_2, e_3; f_1, \dots, f_{m+1})$ (dropping $e_4$) gives:
+\[
+L \;=\; -(I_{m+1} - P), \qquad C_{r, \ell} \;=\; \mathbf{1}[h_r = e_\ell] \quad (1 \le \ell \le 3),
+\]
+where $P \in \{0,1\}^{(m+1)\times(m+1)}$ is the adjacency matrix of the functional digraph $\Gamma(s)$ ($P_{r,j} = 1$ iff $h_r = f_j$).
+
+\textbf{(a)} If $\Gamma(s)$ has a directed cycle $r_1 \to r_2 \to \cdots \to r_q \to r_1$, then $h_{r_i} = f_{r_{i+1}}$ (indices mod $q$), so every row $g_{r_i}$ has $0$ in columns $e_1, e_2, e_3$ and $+1$ at $f_{r_{i+1}}$, $-1$ at $f_{r_i}$. Summing these $q$ rows of $D$ yields the zero row, whence $\det(D) = 0$ and $c_{\Cd}(t) = \det(D)/\det(Q) = 0$.
+
+\textbf{(b)} If $\Gamma(s)$ is acyclic, then each vertex $r$ has out-degree $\le 1$ and no directed cycles, so $P$ is strictly upper-triangular after topological relabeling; hence $P^{m+1} = 0$, $\det(I_{m+1} - P) = +1$, and therefore
+\[
+\det(L) \;=\; (-1)^{m+1}\,\det(I_{m+1} - P) \;=\; (-1)^{m+1} \;=\; \det(Q).
+\]
+Moreover, $(-L)^{-1} = (I_{m+1} - P)^{-1} = \sum_{q=0}^{m} P^q$ has $(r, j)$-entry equal to $1$ if $j$ lies on the unique directed path from $r$ to its terminal sink in $\Gamma(s)$, and $0$ otherwise. Thus the $(r, \ell)$-entry of $(I_{m+1} - P)^{-1} C$ is $\mathbf{1}[\rho(r) = e_\ell]$ ($1 \le \ell \le 3$). By the Schur complement identity and~\eqref{eq:detQ}, the two factors $(-1)^{m+1}$ cancel identically:
+\begin{equation}\label{eq:schur-cancel}
+c_{\Cd}(t) \;=\; \frac{\det(D)}{\det(Q)} \;=\; \frac{\det(L)\,\det(A - B L^{-1} C)}{\det(Q)} \;=\; \det\!\bigl(A + B (I_{m+1} - P)^{-1} C\bigr).
+\end{equation}
+The $3\times 3$ matrix $A + B(I_{m+1}-P)^{-1}C$ is obtained from the top block $(A \mid B)$ simply by adding each column $f_j$ to the column $\rho(j)$ if $\rho(j) \in \{e_1, e_2, e_3\}$ (and discarding column $f_j$ if $\rho(j) = e_4$).
+
+Finally, we list the exact edge-difference vectors of all possible cuts of $b_1, b_2, b_3$ on the edge set $\{e_1, e_2, e_3, e_4, f_1, \dots, f_{m+1}\}$ and apply this contraction rule:
+\begin{itemize}[leftmargin=1.8em]
+\item \emph{Row $b_1$} ($a_0 < a_1 < a_2 < w_0 < \cdots < w_{m+1}$):
+  the three cuts after $a_0$, $a_1$, $a_2$ vanish on all $f_j$ and give $(-1,1,0,0)$, $(-1,1,-1,1)$, $(-1,0,0,1)$ on $(e_1,e_2,e_3,e_4)$, whose first three coordinates are $(-1,1,0)$, $(-1,1,-1)$, $(-1,0,0)$.
+  A cut after $w_{j-1}$ ($1 \le j \le m+1$) has $+1$ at $e_4$, $-1$ at $f_j$, and $0$ elsewhere; contracting $f_j \mapsto \rho(j) \in \{e_1,e_2,e_3,e_4\}$ gives the first three coordinates $(-1,0,0)$, $(0,-1,0)$, $(0,0,-1)$, or $(0,0,0)$. Thus $u_1 \in R_1$.
+\item \emph{Row $b_2$} ($a_2 < a_1 < w_{m+1} < \cdots < w_0 < a_0$):
+  the cuts after $a_2$, $a_1$, $w_0$ vanish on all $f_j$ and give first three coordinates $(0,-1,1)$, $(0,-1,0)$, $(1,-1,0)$.
+  A cut after $w_j$ ($1 \le j \le m+1$) has $-1$ at $e_2$, $+1$ at $f_j$, and $0$ elsewhere; contracting $f_j \mapsto \rho(j)$ gives $(1,-1,0)$, $(0,0,0)$, $(0,-1,1)$, or $(0,-1,0)$. Thus $u_2 \in R_2$.
+\item \emph{Row $b_3$} ($a_0 < a_2 < w_{m+1} < \cdots < w_0 < a_1$):
+  the cuts after $a_0$, $a_2$, $w_0$ vanish on all $f_j$ and give first three coordinates $(-1,1,0)$, $(-1,0,1)$, $(0,0,1)$.
+  A cut after $w_j$ ($1 \le j \le m+1$) has $(-1,0,1,-1)$ on $(e_1,e_2,e_3,e_4)$ and $+1$ at $f_j$; contracting $f_j \mapsto \rho(j)$ gives $(0,0,1)$, $(-1,1,1)$, $(-1,0,2)$, or $(-1,0,1)$. Thus $u_3 \in R_3$.
+\end{itemize}
+This establishes~\eqref{eq:schur-det}.
+\end{proof}
+
+\begin{theorem}[Disproof of Conjecture~2 in all dimensions $d \ge 4$]\label{thm:conj2}
+For every integer $d = m + 4 \ge 4$ ($m \ge 0$, $n = d + 1 \ge 5$):
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item Every cut determinant $c_{\Cd}(t)$ ($t \in \{1,\dots,d\}^d$) satisfies $c_{\Cd}(t) \in \{0, 1, 2, 3\}$, and the explicit cut tuple $t^* = (1, 2, d;\, 4, 5, \dots, m+4)$ satisfies $c_{\Cd}(t^*) = 1$. Hence $\Cd$ is fixed with positive orientation $\sigma_{\Cd}(\det M_{\E_d,\B_d}) = +$.
+\item For every vertex $v \in \E_d$, there exists a coordinate $c \in \B_d$ such that the induced $(d-1)$-dimensional configuration $(\E_d\setminus\{v\}, \B_d\setminus\{c\})$ is non-fixed. Consequently, $\Cd$ is not formally fixed by expansion, and the higher-dimensional analogue of Proposition~4 of~\cite{GioanSolSubsol2016} fails in dimension $d$.
+\item Combining~(a), (b), and Theorems~2 and~3 of~\cite{GioanSolSubsol2016} (together with trivial $d = 1$), Conjecture~2 of Gioan, Sol, and Subsol~\cite{GioanSolSubsol2016} holds in dimension $d$ if and only if $d \in \{1, 2, 3\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} Consider the three $3$-element generator sets in $\Z^3$:
+\begin{align*}
+G_1 &= \bigl\{(-1,1,0),\; (0,-1,0),\; (0,0,-1)\bigr\}, \\
+G_2 &= \bigl\{(0,-1,0),\; (0,-1,1),\; (1,-1,0)\bigr\}, \\
+G_3 &= \bigl\{(-1,0,1),\; (-1,1,0),\; (0,0,1)\bigr\}.
+\end{align*}
+Every vector in $R_1$, $R_2$, $R_3$ from Lemma~\ref{lem:schur} is a nonnegative integer combination of $G_1$, $G_2$, $G_3$ respectively:
+\begin{align*}
+R_1 &\subset \N G_1: && (-1,1,-1) = (-1,1,0) + (0,0,-1), \quad (-1,0,0) = (-1,1,0) + (0,-1,0); \\
+R_2 &\subset \N G_2: && R_2 = G_2 \cup \{(0,0,0)\}; \\
+R_3 &\subset \N G_3: && (-1,1,1) = (-1,1,0) + (0,0,1), \quad (-1,0,2) = (-1,0,1) + (0,0,1).
+\end{align*}
+Let $U \in \mathrm{GL}_3(\Z)$ be the matrix whose rows are the three vectors of $G_1$. Then $\det(U) = -1$ and $U^{-1} = \begin{psmallmatrix} -1 & -1 & 0 \\ 0 & -1 & 0 \\ 0 & 0 & -1 \end{psmallmatrix}$. Transforming $G_1, G_2, G_3$ into coordinates $v_U := v\,U^{-1}$ gives
+\begin{align*}
+G_{1,U} &= \bigl\{(1,0,0),\; (0,1,0),\; (0,0,1)\bigr\}, \\
+G_{2,U} &= \bigl\{(0,1,0),\; (0,1,-1),\; (-1,0,0)\bigr\}, \\
+G_{3,U} &= \bigl\{(1,1,-1),\; (1,0,0),\; (0,0,-1)\bigr\}.
+\end{align*}
+Since $\det(u, v, w) = \det(U)\,\det(u_U, v_U, w_U) = -\langle u_U, v_U \times w_U \rangle = \langle u_U, w_U \times v_U \rangle$, we compute all $9$ cross products $w_U \times v_U$ for $(w_U, v_U) \in G_{3,U} \times G_{2,U}$ directly by hand:
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$w_U \backslash v_U$ & $(0,1,0)$ & $(0,1,-1)$ & $(-1,0,0)$ \\
+\midrule
+$(1,1,-1)$ & $(1,0,1)$ & $(0,1,1)$ & $(0,1,1)$ \\
+$(1,0,0)$  & $(0,0,1)$ & $(0,1,1)$ & $(0,0,0)$ \\
+$(0,0,-1)$ & $(1,0,0)$ & $(1,0,0)$ & $(0,1,0)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Every entry of all $9$ cross products lies in $\{0, 1\}$. Since $G_{1,U}$ is the standard basis of $\Z^3$, every triple $(u, v, w) \in G_1 \times G_2 \times G_3$ satisfies $\det(u, v, w) \in \{0, 1\}$. By multilinearity of the determinant and the nonnegative decompositions above, every triple $(u_1, u_2, u_3) \in R_1 \times R_2 \times R_3$ satisfies $\det(u_1, u_2, u_3) \ge 0$. Moreover, for any $u_1 \in R_1$ (at most $2$ standard basis vectors in $U$-coordinates), $u_2 \in R_2$ (at most $1$ generator in $G_2$), and $u_3 \in R_3$ (sum of at most $2$ generators in $G_3$, namely either a single generator or $(1,1,-1)+(0,0,-1)$ or $(1,0,0)+(0,0,-1)$ in $U$-coordinates), the table shows that $\langle u_{1,U}, u_{3,U} \times u_{2,U} \rangle \le 3$ in all cases (for $(0,1,0) \in G_{2,U}$, $u_{3,U}\times v_U \le (2,0,1)$ paired with $u_{1,U} \in \{(1,0,1),(1,1,0)\}$ gives at most $3$; for $(0,1,-1)$, $u_{3,U}\times v_U \le (1,1,1)$ paired with weight-$2$ $u_{1,U}$ gives at most $2$; for $(-1,0,0)$, $u_{3,U}\times v_U \le (0,2,1)$ paired with $u_{1,U} \in \{(1,0,1),(1,1,0)\}$ gives at most $2$; also checked over all $7^3 = 343$ triples in Lean theorem \texttt{all\_343\_contracted\_dets\_in\_0123}). Thus $c_{\Cd}(t) \in \{0, 1, 2, 3\}$ for every $t \in \{1,\dots,d\}^d$.
+
+For the explicit cut tuple $t^* = (1, 2, d;\, 4, 5, \dots, m+4)$: cut $1$ of $b_1$ is after $a_0$ ($u_1 = (-1,1,0)$), cut $2$ of $b_2$ is after $a_1$ ($u_2 = (0,-1,0)$), cut $d = m+4$ of $b_3$ is after $w_0$ ($u_3 = (0,0,1)$), and for each $r \in \{1,\dots,m+1\}$, cut $r + 3$ of $g_r$ is immediately after $a_1$, crossing the terminal edge $h_r = e_4$. Thus $\Gamma(s^*)$ has no edges ($P = 0$) and Lemma~\ref{lem:schur}(b) yields
+\[
+c_{\Cd}(t^*) \;=\; \det\!\begin{pmatrix} -1 & 1 & 0 \\ 0 & -1 & 0 \\ 0 & 0 & 1 \end{pmatrix} \;=\; +1.
+\]
+By Theorem~\ref{thm:conj1}(c), $\Cd$ is fixed with positive orientation.
+
+\textbf{(b)} This follows immediately from Theorem~\ref{thm:proj-spectrum} below, which proves that every vertex $v \in \E_d$ has at least $d - 3 \ge 1$ non-fixed induced $(d-1)$-dimensional projections. In particular, no vertex $v \in \E_d$ has all $d$ of its induced projections fixed, so $\Cd$ cannot be formally fixed by expansion~\eqref{eq:cofactor-expansion}.
+
+\textbf{(c)} For $d = 1$ ($n = 2$), there is a single configuration $e_1 <_{b_1} e_2$, which is vacuously fixed and formally fixed by expansion (its $0$-dimensional empty minor is $1$). For $d = 2$ and $d = 3$, equivalence of fixity and formal fixity by expansion is proved in Theorems~2 and~3 of~\cite{GioanSolSubsol2016}. Parts~(a) and~(b) refute Conjecture~2 for every $d \ge 4$.
+\end{proof}
+
+\section{Exact Projection Spectrum of \texorpdfstring{$\Cd$}{C\_d} for All \texorpdfstring{$d \ge 4$}{d >= 4}}\label{sec:proj-spectrum}
+
+We now prove the exact classification of all $d(d+1)$ induced $(d-1)$-dimensional projections of $\Cd$. Recall two elementary non-fixity facts from~\cite{GioanSolSubsol2016}:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+\item \emph{Duplicate or reversed rows.} If a linear ordering configuration $\C'$ on $(\E', \B')$ contains two distinct coordinates $c, c' \in \B'$ whose linear orderings on $\E'$ are identical or exact reversals of each other, then $\C'$ is non-fixed (setting $x_{e, c'} = x_{e, c}$ or $x_{e, c'} = -x_{e, c}$ gives a valid realization with linearly dependent rows, hence $\det = 0$).
+\item \emph{Extreme-vertex peeling} (\cite[Lemma~3]{GioanSolSubsol2016}). If $e \in \E'$ is minimal or maximal in $<_c$ ($c \in \B'$) and the induced configuration on $(\E'\setminus\{e\}, \B'\setminus\{c\})$ is non-fixed, then $\C'$ is non-fixed. Contrapositively, if $\C'$ is fixed, then every extreme pair $(e, c)$ has a fixed induced projection.
+\end{enumerate}
+
+\begin{theorem}[Exact projection spectrum of $\Cd$]\label{thm:proj-spectrum}
+Let $d = m + 4 \ge 4$ ($m \ge 0$, $n = d + 1$). Among the $d(d+1)$ induced $(d-1)$-dimensional projections $\C_{d}^{(v, c)} := (\E_d\setminus\{v\}, \B_d\setminus\{c\})$ ($v \in \E_d$, $c \in \B_d$) of $\Cd$:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item Exactly $2d + 2$ projections are fixed: the $2d$ extreme pairs $(v, c)$ (where $v$ is minimal or maximal in $<_c$) together with the two non-extreme pairs $(a_1, b_1)$ and $(a_2, b_3)$.
+\item All remaining $d^2 - d - 2$ projections are non-fixed.
+\item The number of fixed projections per vertex is $3$ for $a_0$, $1$ for $w_0$, and $2$ for every remaining vertex $v \in \{a_1, a_2, w_1, \dots, w_{m+1}\}$. In particular, every vertex has at least $d - 3 \ge 1$ non-fixed projections, and the fraction of fixed projections is $\frac{2d+2}{d(d+1)}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+First list the $2d$ extreme pairs of $\Cd$ directly from Definition~\ref{def:Cd}:
+\begin{itemize}[leftmargin=1.8em]
+\item $b_1$: $\min = a_0$, $\max = w_{m+1}$; \quad $b_2$: $\min = a_2$, $\max = a_0$; \quad $b_3$: $\min = a_0$, $\max = a_1$;
+\item $g_r$ ($1 \le r \le m+1$): $\min = w_{r-1}$, $\max = w_r$.
+\end{itemize}
+All $2d$ extreme pairs are distinct (since $b_1, b_2, b_3, g_1, \dots, g_{m+1}$ are distinct rows) and disjoint from $\{(a_1, b_1), (a_2, b_3)\}$ (as $a_1$ is second in $b_1$ and $a_2$ is second in $b_3$). Because $\Cd$ is fixed by Theorem~\ref{thm:conj2}(a), Lemma~3 of~\cite{GioanSolSubsol2016} implies immediately that all $2d$ extreme projections are fixed.
+
+\textbf{Proof that $(a_1, b_1)$ and $(a_2, b_3)$ are fixed.}
+We apply the exact same cycle-contraction Schur complement as Lemma~\ref{lem:schur}, now with $3$ terminal edges instead of $4$.
+\begin{itemize}[leftmargin=1.8em]
+\item \emph{Projection $\C_d^{(a_1, b_1)}$.} Deleting $a_1$ and $b_1$ leaves vertices $(a_0, a_2, w_0, \dots, w_{m+1})$ and coordinates $(b_2, b_3, g_1, \dots, g_{m+1})$. Along the reduced directed $(m+4)$-cycle
+\[
+w_0 \xrightarrow{\,e'_1\,} a_0 \xrightarrow{\,e'_2\,} a_2 \xrightarrow{\,e'_3\,} w_{m+1} \xrightarrow{\,f_{m+1}\,} w_m \xrightarrow{\,f_m\,} \cdots \xrightarrow{\,f_1\,} w_0,
+\]
+each row $g_r$ ($1 \le r \le m+1$) is still the path obtained by deleting $f_r$. Changing columns from $(a_0, a_2, w_0, w_1, \dots, w_{m+1})$ to $(w_0;\, e'_1, e'_2;\, f_1, \dots, f_{m+1})$ (dropping $e'_3$) has matrix $Q'$ of determinant $(-1)^2 \cdot 1 \cdot 1 \cdot (-1)^{m+1} = (-1)^{m+1}$ (the $2\times 2$ block on $(a_0, a_2; e'_1, e'_2)$ is $\begin{psmallmatrix} 1 & -1 \\ 0 & 1 \end{psmallmatrix}$ of determinant $+1$). Every acyclic functional digraph $\Gamma(s)$ contracts each $f_j$ to a root $\rho'(j) \in \{e'_1, e'_2, e'_3\}$, reducing the cut determinant (with $(-1)^{m+1}$ canceling identically) to $\det(v_2, v_3)$ where $v_2 \in B'_2 := \{(0,-1), (1,-1), (0,0)\}$ (from $b_2$: $a_2 < w_{m+1} < \cdots < w_0 < a_0$) and $v_3 \in B'_3 := \{(-1,1), (-1,0), (0,0)\}$ (from $b_3$: $a_0 < a_2 < w_{m+1} < \cdots < w_0$). Direct inspection of the $3 \times 3$ pairs (verified in Lean theorem \texttt{a1b1\_2x2\_dets\_in\_neg1\_0}) shows $\det(v_2, v_3) \in \{-1, 0\}$ for all pairs, with $\det((0,-1), (-1,0)) = -1$. By Theorem~\ref{thm:conj1}(c), $\C_d^{(a_1, b_1)}$ is fixed (with sign $-$).
+\item \emph{Projection $\C_d^{(a_2, b_3)}$.} Deleting $a_2$ and $b_3$ leaves vertices $(a_0, a_1, w_0, \dots, w_{m+1})$ and coordinates $(b_1, b_2, g_1, \dots, g_{m+1})$ on the directed $(m+4)$-cycle $w_0 \xrightarrow{e''_1} a_0 \xrightarrow{e''_2} a_1 \xrightarrow{e''_3} w_{m+1} \xrightarrow{f_{m+1}} \cdots \xrightarrow{f_1} w_0$. By the identical Schur complement (again $\det Q'' = (-1)^{m+1}$ canceling $\det L$), every cut determinant reduces to $0$ or $\det(v_1, v_2)$ where $v_1 \in B''_1 := \{(-1,1), (-1,0), (0,-1), (0,0)\}$ (from $b_1$: $a_0 < a_1 < w_0 < \cdots < w_{m+1}$) and $v_2 \in B''_2 := \{(0,-1), (1,-1), (0,0)\}$ (from $b_2$: $a_1 < w_{m+1} < \cdots < w_0 < a_0$). Every pair gives $\det(v_1, v_2) \in \{0, 1\}$ (verified in Lean theorem \texttt{a2b3\_2x2\_dets\_in\_0\_1}), with $\det((-1,1), (0,-1)) = +1$. Hence $\C_d^{(a_2, b_3)}$ is fixed (with sign $+$).
+\end{itemize}
+
+\textbf{Proof that all remaining $d^2 - d - 2$ projections are non-fixed.}
+Let $(v, c)$ be any pair not among the $2d$ extreme pairs and not equal to $(a_1, b_1)$ or $(a_2, b_3)$. We partition all such pairs into four exhaustive cases and exhibit an explicit extreme-vertex peeling sequence (applying Lemma~3 of~\cite{GioanSolSubsol2016} inductively) that terminates at a configuration with two identical or exact-reversal rows:
+
+\begin{enumerate}[label=\emph{Case~\arabic*.},leftmargin=4.2em]
+\item $v = w_r$ with $1 \le r \le m$ and $c \notin \{g_r, g_{r+1}\}$.
+In $\Cd$, $w_r$ is maximal in $g_r$ and minimal in $g_{r+1}$, while both $g_r$ and $g_{r+1}$ share the exact same cyclic order on $\E_d\setminus\{w_r\}$. Hence in $\C_d^{(w_r, c)}$ (which retains both $g_r$ and $g_{r+1}$), the orderings $<_{g_r}$ and $<_{g_{r+1}}$ are identical, so $\C_d^{(w_r, c)}$ is non-fixed ($0$ peeling steps).
+
+\item $v = w_0$ and $c = g_r$ with $2 \le r \le m + 1$.
+Note that $b_1, b_2, b_3, g_1$ remain present in $\C_d^{(w_0, g_r)}$. Peel $(w_{m+1}, b_1)$ ($w_{m+1}$ is maximal in $b_1$) and then $(a_0, b_3)$ ($a_0$ is minimal in $b_3$). On the remaining vertex set $\{a_1, a_2, w_1, \dots, w_m\}$, both $b_2$ and $g_1$ restrict to $a_2 < a_1 < w_m < \cdots < w_1$: two identical rows ($2$ peeling steps).
+
+\item $v = w_{m+1}$ and $c = g_r$ with $1 \le r \le m$.
+Here $b_1, b_2, b_3, g_{m+1}$ remain present. Peel $(a_2, b_2)$ ($a_2$ is minimal in $b_2$) and then $(a_1, b_3)$ ($a_1$ is maximal in $b_3$). On the remaining vertex set $\{a_0, w_0, w_1, \dots, w_m\}$, $b_1$ restricts to $a_0 < w_0 < w_1 < \cdots < w_m$ whereas $g_{m+1}$ restricts to $w_m < \cdots < w_1 < w_0 < a_0$: two exact reversals ($2$ peeling steps).
+
+\item The remaining pairs with $v \in \{a_0, a_1, a_2, w_0, w_{m+1}\}$.
+\begin{itemize}[leftmargin=1.4em]
+\item \emph{Subcase~4a:} $v \in \{a_0, a_1, a_2\}$ and $c = g_r$ ($1 \le r \le m + 1$). Peel the $r-1$ maximal extreme pairs $(w_1, g_1), \dots, (w_{r-1}, g_{r-1})$ and the $m - r + 1$ minimal extreme pairs $(w_m, g_{m+1}), \dots, (w_r, g_{r+1})$ (a total of $m$ steps), reducing to $(\{a_0, a_1, a_2, w_0, w_{m+1}\}\setminus\{v\},\, \{b_1, b_2, b_3\})$. One final extreme step produces identical or reversed rows:
+  \begin{itemize}[leftmargin=1.2em]
+  \item $v = a_0$: peel $(a_2, b_2)$ (min) $\implies$ $b_1 = (a_1, w_0, w_{m+1})$ and $b_3 = (w_{m+1}, w_0, a_1)$ (reversals);
+  \item $v = a_1$: peel $(a_0, b_1)$ (min) $\implies$ $b_2 = b_3 = (a_2, w_{m+1}, w_0)$ (identical);
+  \item $v = a_2$: peel $(a_1, b_3)$ (max) $\implies$ $b_1 = (a_0, w_0, w_{m+1})$ and $b_2 = (w_{m+1}, w_0, a_0)$ (reversals).
+  \end{itemize}
+\item \emph{Subcase~4b:} $(v, c)$ is one of the $7$ pairs $(a_1, b_2)$, $(a_2, b_1)$, $(w_0, b_1)$, $(w_0, b_2)$, $(w_0, b_3)$, $(w_{m+1}, b_2)$, or $(w_{m+1}, b_3)$. First peel the $m$ maximal extreme pairs $(w_m, g_m)$, $(w_{m-1}, g_{m-1})$, $\dots$, $(w_1, g_1)$, reducing to the $3$-dimensional projection $\C_4^{(v, c)}$ on $\{a_0, a_1, a_2, w_0, w_{m+1}\}$ with coordinate set $\{b_1, b_2, b_3, g_{m+1}\}\setminus\{c\}$. One final extreme step reaches identical or reversed rows in every one of the $7$ cases:
+  \begin{itemize}[leftmargin=1.2em]
+  \item $(a_1, b_2)$: peel $(w_{m+1}, g_{m+1})$ (max) $\implies$ $b_1 = b_3 = (a_0, a_2, w_0)$ (identical);
+  \item $(a_2, b_1)$: peel $(w_0, g_{m+1})$ (min) $\implies$ $b_2 = (a_1, w_{m+1}, a_0)$ and $b_3 = (a_0, w_{m+1}, a_1)$ (reversals);
+  \item $(w_0, b_1)$: peel $(a_0, b_3)$ (min) $\implies$ $b_2 = g_{m+1} = (a_2, a_1, w_{m+1})$ (identical);
+  \item $(w_0, b_2)$: peel $(w_{m+1}, b_1)$ (max) $\implies$ $b_3 = g_{m+1} = (a_0, a_2, a_1)$ (identical);
+  \item $(w_0, b_3)$: peel $(a_0, b_1)$ (min) $\implies$ $b_2 = g_{m+1} = (a_2, a_1, w_{m+1})$ (identical);
+  \item $(w_{m+1}, b_2)$: peel $(a_0, b_3)$ (min) $\implies$ $b_1 = (a_1, a_2, w_0)$ and $g_{m+1} = (w_0, a_2, a_1)$ (reversals);
+  \item $(w_{m+1}, b_3)$: peel $(a_0, b_2)$ (max) $\implies$ $b_1 = (a_1, a_2, w_0)$ and $g_{m+1} = (w_0, a_2, a_1)$ (reversals).
+  \end{itemize}
+\end{itemize}
+\end{enumerate}
+Every pair outside the $2d + 2$ fixed projections is covered by Cases~1 to~4, proving~(a) and~(b). Tallying the $2d + 2$ fixed pairs by vertex yields $3$ for $a_0$ ($b_1, b_2, b_3$), $2$ for $a_1$ ($b_1, b_3$), $2$ for $a_2$ ($b_2, b_3$), $1$ for $w_0$ ($g_1$), $2$ for each $w_r$ ($1 \le r \le m$; $g_r, g_{r+1}$), and $2$ for $w_{m+1}$ ($b_1, g_{m+1}$), which sums to $3 + 2 + 2 + 1 + 2m + 2 = 2m + 10 = 2d + 2$ and proves~(c).
+\end{proof}
+
+\section{Exhaustive Classification in Dimension \texorpdfstring{$4$}{4} and Extreme-Vertex Criterion Failure}\label{sec:d4-census}
+
+Gioan, Sol, and Subsol~\cite[Section~4]{GioanSolSubsol2016} determined the exact number of equivalence classes of linear ordering configurations for $n \in \{2, 3, 4, 5, 6\}$ as $1, 2, 21, 5097, 71965235$ (OEIS~A201973~\cite{OEISA201973}), and classified all fixed classes for $n = 3$ ($1$ of $2$) and $n = 4$ ($4$ of $21$). Using Theorem~\ref{thm:conj1}(c) and exact integer determinant evaluation (via \texttt{verify/verify\_zero\_float.py}, zero floating-point arithmetic), we complete the exhaustive classification of all $5{,}097$ equivalence classes in dimension $d = 4$ ($n = 5$).
+
+\begin{theorem}[Exhaustive dimension-$4$ classification and extreme-criterion failure]\label{thm:d4-census}
+Across all $5{,}097$ equivalence classes of linear ordering configurations in dimension $d = 4$ ($n = 5$):
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item Exactly $36$ equivalence classes are fixed and $5{,}061$ are non-fixed.
+\item Among the $36$ fixed equivalence classes, exactly $19$ are formally fixed by expansion (which coincide identically with the $19$ fixed classes having at least one vertex whose $4$ induced $3$-dimensional projections are all fixed), while the remaining $17$ are fixed yet fail both formal fixity by expansion and the all-projections-fixed condition (every vertex having at most $3$ fixed projections).
+\item Across the $36$ fixed classes, the total number of fixed $3$-dimensional projections (out of $20$) takes values $10, 11, 12, 13, 14$ with respective class counts $1, 15, 16, 3, 1$. In particular, $\C_4$ of Definition~\ref{def:Cd} is the unique fixed equivalence class in dimension $4$ attaining the minimum count of $10$ fixed projections. The maximum absolute cut determinant $\max_t |c_{\C}(t)|$ across the $36$ fixed classes takes values $1, 2, 3$ on $2, 12, 22$ classes respectively.
+\item Among the $5{,}061$ non-fixed equivalence classes in dimension $4$, exactly $5$ have all $8$ extreme induced projections fixed. In particular, the higher-dimensional analogue of Theorem~4 of~\cite{GioanSolSubsol2016} (the extreme-vertex non-fixity characterization) fails in dimension $d = 4$, as witnessed explicitly by the configuration $\Nd$ on $\{0, 1, 2, 3, 4\}$ defined by
+\begin{equation}\label{eq:N4}
+\Nd:\quad
+0<1<2<3<4, \quad
+0<2<4<3<1, \quad
+2<0<1<4<3, \quad
+3<2<0<1<4.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(a), (b), and~(c) are established by exhaustive exact-integer enumeration of all equivalence classes for $d \in \{1,2,3,4\}$ in \texttt{verify/verify\_zero\_float.py} (summarized in Tables~\ref{tab:dim-summary} and~\ref{tab:d4-hist} and Figure~\ref{fig:d4-census}): every equivalence class in dimension $d = 4$ is canonically represented by fixing the first ordering to $(0,1,2,3,4)$ and taking the lexicographically minimal triple of undirected remaining orderings across the $8$ choices of pivot row and reversal, generating all $5{,}097$ orbits from the $\binom{60+2}{3} = 37{,}820$ unordered triples of undirected permutations of $\{0,1,2,3,4\}$. For each class, fixity is decided via Theorem~\ref{thm:conj1}(c) by exact integer evaluation of $4\times 4$ shifted determinants over the $4^4 = 256$ cut tuples, and formal fixity by expansion is decided by exact evaluation of all $20$ induced $3$-dimensional projections ($27$ cuts each) and all $20$ ordered pairs $(e_i, e_j)$.
+
+For part~(d), the $5$ non-fixed classes with all $8$ extreme projections fixed are identified by the same exhaustive pass, and the failure of the extreme-vertex criterion for $\Nd$ is completely self-contained:
+\begin{itemize}[leftmargin=1.8em]
+\item \emph{Non-fixity of $\Nd$:} Consider the two explicit integer point matrices
+\[
+X^+ = \begin{pmatrix}
+1 & 1 & 1 & 1 & 1 \\
+0 & 1 & 2 & 12 & 13 \\
+0 & 13 & 1 & 12 & 2 \\
+1 & 11 & 0 & 13 & 12 \\
+11 & 12 & 1 & 0 & 13
+\end{pmatrix},
+\qquad
+X^- = \begin{pmatrix}
+1 & 1 & 1 & 1 & 1 \\
+0 & 2 & 3 & 4 & 5 \\
+0 & 5 & 1 & 4 & 3 \\
+1 & 2 & 0 & 5 & 4 \\
+3 & 4 & 2 & 0 & 5
+\end{pmatrix}.
+\]
+Direct inspection confirms that each row $k \in \{1,2,3,4\}$ of both $X^+$ and $X^-$ strictly satisfies the $k$-th linear ordering of~\eqref{eq:N4}, while exact integer determinant evaluation yields $\det(X^+) = +2128 > 0$ and $\det(X^-) = -322 < 0$ (also kernel-checked in Lean theorem \texttt{N4\_opposite\_sign\_realizations}). Hence $\Nd$ is non-fixed (across its $256$ cuts, $\Nd$ has cut-determinant counts $-2:5$, $-1:131$, $0:119$, $+1:1$).
+\item \emph{All $8$ extreme projections of $\Nd$ are fixed:} The $8$ extreme pairs $(e, b_k)$ ($k \in \{0,1,2,3\}$) of $\Nd$ are $(0,b_0)$, $(4,b_0)$, $(0,b_1)$, $(1,b_1)$, $(2,b_2)$, $(3,b_2)$, $(3,b_3)$, and $(4,b_3)$. For each of these $8$ induced $3$-dimensional configurations, all $3^3 = 27$ cut determinants share a single strict sign (namely nonpositive with minimum $-2$ for $(0,b_0)$ and $(2,b_2)$, nonpositive with minimum $-1$ for $(3,b_2)$, $(3,b_3)$, and $(4,b_3)$, and nonnegative with maximum $+1$ for $(4,b_0)$, $(0,b_1)$, and $(1,b_1)$), as directly kernel-checked in Lean theorem \texttt{N4\_all\_8\_extreme\_projections\_fixed}.
+\end{itemize}
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact exhaustive classification of linear ordering configurations in dimensions $d = 1, 2, 3, 4$ ($n = d+1$), reproducing OEIS~A201973~\cite{OEISA201973} and showing the sharp Conjecture~2 threshold at $d = 4$.}
+\label{tab:dim-summary}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$d$ & $n$ & Equiv.\ classes & Fixed & Non-fixed & Expansion-fixed & Conj.\ 2 counterex. \\
+\midrule
+1 & 2 & 1 & 1 & 0 & 1 & 0 \\
+2 & 3 & 2 & 1 & 1 & 1 & 0 \\
+3 & 4 & 21 & 4 & 17 & 4 & 0 \\
+4 & 5 & 5097 & 36 & 5061 & 19 & 17 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Fine invariants across all $36$ fixed equivalence classes in dimension $d = 4$ ($n = 5$) and direct cut-determinant distributions for $\C_4$, $\C_5$, and $\Nd$.}
+\label{tab:d4-hist}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Invariant (exact integer computation) & Distribution \\
+\midrule
+Fixed $d=4$ classes by total fixed projections (out of $20$) & $10:1,\; 11:15,\; 12:16,\; 13:3,\; 14:1$ \\
+Fixed $d=4$ classes by max fixed projections at a single vertex & $3:17,\; 4:19$ \\
+Fixed $d=4$ classes by $\max_t |c_{\C}(t)|$ & $1:2,\; 2:12,\; 3:22$ \\
+Non-fixed $d=4$ classes with all $8$ extreme projections fixed & $5$ (out of $5061$) \\
+Direct cut-determinant counts for $\C_4$ ($256$ cuts) & $0:105,\; 1:133,\; 2:17,\; 3:1$ \\
+Direct cut-determinant counts for $\C_5$ ($3125$ cuts) & $0:1433,\; 1:1454,\; 2:224,\; 3:14$ \\
+Direct cut-determinant counts for $\Nd$ ($256$ cuts) & $-2:5,\; -1:131,\; 0:119,\; 1:1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{../figures/fig_d4_census.pdf}
+\caption{Exhaustive dimension-$4$ ($n=5$) census across all $5{,}097$ equivalence classes ($36$ fixed). (a) Distribution of fixed classes by total count of fixed $3$-dimensional projections (out of $20$), highlighting $\C_4$ as the unique minimum at $10/20$. (b) Split of the $36$ fixed classes into $19$ expansion-fixed versus $17$ Conjecture~2 counterexamples, alongside the distribution of $\max_t |c_{\C}(t)| \in \{1,2,3\}$.}
+\label{fig:d4-census}
+\end{figure}
+
+\section{Conclusion}\label{sec:conclusion}
+
+We have completely resolved both conjectures of Gioan, Sol, and Subsol~\cite{GioanSolSubsol2016} across all dimensions $d \ge 1$ ($n = d+1 \ge 2$). Conjecture~1 (equivalence of fixity and formal fixity for linear ordering configurations) holds unconditionally in every dimension $d \ge 1$ via the exact adjacent-gap multilinear expansion and cut-determinant characterization (Theorem~\ref{thm:conj1} and Corollary~\ref{cor:partial}). By contrast, Conjecture~2 (equivalence of fixity and formal fixity by inductive cofactor expansion) exhibits a sharp phase transition at dimension $d = 4$: it holds for $d \in \{1,2,3\}$ and fails in every dimension $d \ge 4$, witnessed by the explicit cycle-contraction family $\Cd$ (Theorem~\ref{thm:conj2}) whose exact projection spectrum consists of $2d+2$ fixed projections and $d^2-d-2$ non-fixed projections with at most $3$ fixed projections per vertex (Theorem~\ref{thm:proj-spectrum}). Finally, the exhaustive exact-integer classification of all $5{,}097$ equivalence classes in dimension $d = 4$ (Theorem~\ref{thm:d4-census}) accounts for all $36$ fixed classes ($19$ expansion-fixed and $17$ non-expandable), establishes the uniqueness of $\C_4$ at the minimum projection count $10/20$, and exhibits $5$ non-fixed classes (represented by $\Nd$) refuting the dimension-$4$ extension of the extreme-vertex non-fixity criterion.
+
+\appendix
+
+\section{Verification Architecture, Script Inventory, and Lean~4 Formalization}\label{app:repro}
+
+All mathematical proofs in Sections~\ref{sec:conj1} to~\ref{sec:d4-census} (Theorems~\ref{thm:conj1}, \ref{thm:conj2}, \ref{thm:proj-spectrum}, and the explicit witness verification for $\Nd$ in Theorem~\ref{thm:d4-census}(d)) are completely self-contained in the body of this paper. The companion MIT-licensed repository provides an independent five-layer computational and formal verification suite whose artifacts are normalized to LF line endings via \texttt{.gitattributes} and integrity-checked via \texttt{sha256sum --check SHA256SUMS} in continuous integration.
+
+\subsection{Computational verification scripts and exact coverage}\label{app:scripts}
+
+Table~\ref{tab:scripts} lists every verification script, its exact invocation command, its verified functions, and the exact finite scope it checks.
+
+\begin{table}[ht]
+\centering
+\caption{Complete inventory of computational and formal verification scripts and their exact scope.}
+\label{tab:scripts}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{8.0cm}@{}}
+\toprule
+File & Command & Exact predicates and finite scope verified \\
+\midrule
+\path{verify/verify_zero_float.py} & \path{python verify/verify_zero_float.py} & Zero-float Python stdlib only; self-audits AST count $(0,0,0)$ via \path{check_ast_zero_float}. Runs \path{verify_cone_and_contraction} ($U$, $9$ cross products, $27$ generator dets, $343$ contracted $3\times 3$ dets, $2\times 2$ dets for $(a_1,b_1)$ and $(a_2,b_3)$); \path{verify_Cd_family} (exact exhaustive cut dets for $\C_4$ [$256$] and $\C_5$ [$3125$], witness $+1$ for $\C_4$ to $\C_{12}$, extreme-peeling certificates for all $d^2-d-2$ non-fixed projections for $d=4$ to $10$, exact-$\Q$ multilinear check on $\C_4$); \path{verify_low_dim_and_d4_census} (exact-integer exhaustive classification of all $1,2,21,5097$ classes for $d=1,2,3,4$ via \path{cut_sign_and_range} and \path{is_formally_fixed_by_expansion}, plus $\Nd$ realizations $\det=+2128,-322$). Writes \path{verify/results.json}. \\
+\addlinespace
+\path{verify/hp_check.py} & \path{python verify/hp_check.py} & Independent 50-digit \texttt{mpmath} check: verifies~\eqref{eq:multilinear-id} on $\C_4$ at irrational gaps to relative error $< 10^{-42}$ (achieved $4.55\times 10^{-51}$), verifies $\det(M_{\Cd}) > 0$ at irrational and extreme-gap realizations for $d=4$ to $8$, and locates the singular convex combination $\lambda^* \approx 0.121911476971\dots$ between $X^+$ and $X^-$ for $\Nd$ with residual $0$ at 50 digits. Prints \texttt{HP\_ALL\_PASS}. \\
+\addlinespace
+\path{tests/test_adversarial.py} & \path{pytest -v -W error tests/} & $10$ unit and adversarial negative-control tests: AST $(0,0,0)$ gate, Leibniz $O(n!)$ cross-check of Bareiss and fast determinants, $d=3$ negative control ($0$ Conjecture~2 failures among $4$ fixed classes), single-swap perturbation breaking $\C_4$ fixity, duplicate/reversed row non-fixity, exact $\C_4$ ($10/20$) and $\C_5$ ($12/30$) projection counts, $\Nd$ extreme-projection check, exact-$\Q$ multilinear checks, and \path{results.json} consistency. \\
+\addlinespace
+\path{scripts/make_figures.py} & \path{python scripts/make_figures.py} & Generates \path{figures/fig_cycle_contraction.pdf} and \path{figures/fig_d4_census.pdf} directly from \path{verify/results.json} with exact data assertions. \\
+\addlinespace
+\path{scripts/check_tex_parity.py} & \path{python scripts/check_tex_parity.py} & Parses real numeric cells of Tables~\ref{tab:dim-summary} and~\ref{tab:d4-hist} in \path{paper/main.tex} and verifies exact match against \path{verify/results.json}, plus checks zero banned dashes and author spelling. \\
+\addlinespace
+\path{lean/} & \texttt{lake build --wfail \&\&} \texttt{lake env lean AuditAxioms.lean} & Pure-Init Lean~4.36.0 kernel verification of $16$ theorems (Table~\ref{tab:lean-theorems}) with \texttt{warningAsError = true}, zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and independent replay via \texttt{lake env leanchecker --fresh SimplexOrientations}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lean~4.36.0 theorem inventory and axiom audit}\label{app:lean}
+
+The Lean~4.36.0 package in \path{lean/SimplexOrientations/Basic.lean} uses Lean's \texttt{Init} library only (no Mathlib or external dependencies) and formalizes the exact finite algebraic cores of Theorems~\ref{thm:conj2}, \ref{thm:proj-spectrum}, and~\ref{thm:d4-census}(d) together with the general all-dimension dominance inequality of Theorem~\ref{thm:conj1}(c). The general infinite-dimension Schur-complement reduction (Lemma~\ref{lem:schur}), the analytical peeling induction for $d \ge 5$ (Theorem~\ref{thm:proj-spectrum}), and the exhaustive $5{,}097$-class enumeration (Theorem~\ref{thm:d4-census}(a) to (c)) are proved in the body of this paper and cross-checked by \path{verify/verify_zero_float.py}. Table~\ref{tab:lean-theorems} lists all $16$ formalized theorems verbatim together with their exact \texttt{\#print axioms} output from \path{lean/AuditAxioms.lean}; every theorem uses at most \texttt{\{propext, Quot.sound\}} (zero \texttt{Classical.choice}, zero \texttt{Lean.ofReduceBool}, zero \texttt{sorry}).
+
+\begin{table}[ht]
+\centering
+\caption{Verbatim inventory of all $16$ theorems in \texttt{SimplexOrientations.Basic} and their exact \texttt{\#print axioms} dependencies in Lean~4.36.0.}
+\label{tab:lean-theorems}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.5cm}>{\raggedright\arraybackslash}p{5.9cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+Theorem name (\texttt{SimplexOrientations.*}) & Formalized scope & Axioms \\
+\midrule
+\texttt{basis\_U\_det} & $\det(U) = -1$ for basis matrix $U$ of $G_1$ & \texttt{[propext]} \\
+\texttt{basis\_U\_inv\_left} & $\forall v \in \Z^3,\; (v U^{-1}) U = v$ & \texttt{[propext, Quot.sound]} \\
+\texttt{basis\_U\_inv\_right} & $\forall c \in \Z^3,\; (c U) U^{-1} = c$ & \texttt{[propext, Quot.sound]} \\
+\texttt{cross\_products\_in\_zero\_one} & All $9$ cross products $w_U \times v_U \in \{0,1\}^3$ & \texttt{[propext]} \\
+\texttt{all\_27\_generator\_dets\_in\_zero\_one} & All $27$ determinants $\det(G_1 \times G_2 \times G_3) \subseteq \{0,1\}$ & \texttt{[propext]} \\
+\texttt{cone\_decomp\_R1} & All $7$ contracted vectors of $R_1$ lie in $\N G_1$ & \texttt{[propext]} \\
+\texttt{cone\_decomp\_R3} & All $7$ contracted vectors of $R_3$ lie in $\N G_3$ & \texttt{[propext]} \\
+\texttt{all\_343\_contracted\_dets\_in\_0123} & All $7^3 = 343$ contracted $3\times 3$ dets lie in $\{0,1,2,3\}$ & \texttt{[propext]} \\
+\texttt{a1b1\_2x2\_dets\_in\_neg1\_0} & All $25$ contracted $2\times 2$ dets for $(a_1,b_1)$ in $\{-1,0\}$ & \texttt{[propext]} \\
+\texttt{a2b3\_2x2\_dets\_in\_0\_1} & All $25$ contracted $2\times 2$ dets for $(a_2,b_3)$ in $\{0,1\}$ & \texttt{[propext]} \\
+\texttt{C4\_all\_256\_cuts\_in\_0123} & All $4^4 = 256$ cut determinants of $\C_4$ lie in $\{0,1,2,3\}$ & \texttt{[propext]} \\
+\texttt{C4\_witness\_cut\_one} & Explicit cut tuple of $\C_4$ attains $\det = +1$ & \texttt{[propext]} \\
+\texttt{C4\_every\_vertex\_has\_nonfixed\_projection} & Every $v \in \mathrm{Fin}\,5$ of $\C_4$ has a coordinate with $+$/$-$ induced $4\times 4$ cut dets & \texttt{[propext, Quot.sound]} \\
+\texttt{N4\_opposite\_sign\_realizations} & $X^+, X^-$ strictly satisfy $\Nd$ with $\det = +2128, -322$ & \texttt{[propext]} \\
+\texttt{N4\_all\_8\_extreme\_projections\_fixed} & All $8$ extreme $3$-dimensional projections of $\Nd$ are fixed & \texttt{[propext, Quot.sound]} \\
+\texttt{multilinear\_dominance\_pos} & $\forall d \ge 1, c_0 \ge 1, R \ge 0,\; R(R+2)^{d-1} < c_0(R+2)^d$ & \texttt{[propext, Quot.sound]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+
+\bibitem{BjornerEtAl1999}
+A.~Bj\"orner, M.~Las Vergnas, B.~Sturmfels, N.~White, and G.~M.~Ziegler,
+\emph{Oriented Matroids}, 2nd ed., Encyclopedia of Mathematics and its Applications, vol.~46, Cambridge University Press, Cambridge, 1999.
+
+\bibitem{BrualdiShader1995}
+R.~A.~Brualdi and B.~L.~Shader,
+\emph{Matrices of Sign-Solvable Linear Systems}, Cambridge Tracts in Mathematics, vol.~116, Cambridge University Press, Cambridge, 1995.
+
+\bibitem{GioanSolSubsol2011}
+E.~Gioan, K.~Sol, and G.~Subsol,
+\emph{Orientations of simplices determined by orderings on the coordinates of their vertices},
+in Proceedings of the 23rd Canadian Conference on Computational Geometry (CCCG 2011), Toronto, 2011, 6~pp.
+
+\bibitem{OEISA201973}
+E.~Gioan, K.~Sol, and G.~Subsol,
+\emph{Sequence A201973}, The On-Line Encyclopedia of Integer Sequences, 2011, \url{https://oeis.org/A201973}.
+
+\bibitem{GioanSolSubsol2012}
+E.~Gioan, K.~Sol, and G.~Subsol,
+\emph{A combinatorial method for 3D landmark-based morphometry: application to the study of coronal craniosynostosis},
+in Medical Image Computing and Computer-Assisted Intervention (MICCAI 2012), Lecture Notes in Computer Science, vol.~7512, Springer, 2012, pp.~533 to 541.
+
+\bibitem{GioanSolSubsol2016}
+E.~Gioan, K.~Sol, and G.~Subsol,
+\emph{Orientations of simplices determined by orderings on the coordinates of their vertices},
+arXiv:1602.01641 [cs.DM], February 2016.
+
+\bibitem{Sol2013}
+K.~Sol,
+\emph{Une approche combinatoire novatrice fond\'ee sur les matro\"ides orient\'es pour la caract\'erisation de la morphologie 3D des structures anatomiques},
+Ph.D.\ Dissertation, Universit\'e Montpellier~2, France, 2013.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,21 @@
+import SimplexOrientations
+
+#print axioms SimplexOrientations.basis_U_det
+#print axioms SimplexOrientations.basis_U_inv_left
+#print axioms SimplexOrientations.basis_U_inv_right
+#print axioms SimplexOrientations.cross_products_in_zero_one
+#print axioms SimplexOrientations.all_27_generator_dets_in_zero_one
+#print axioms SimplexOrientations.cone_decomp_R1
+#print axioms SimplexOrientations.cone_decomp_R3
+#print axioms SimplexOrientations.all_343_contracted_dets_in_0123
+#print axioms SimplexOrientations.a1b1_2x2_dets_in_neg1_0
+#print axioms SimplexOrientations.a2b3_2x2_dets_in_0_1
+#print axioms SimplexOrientations.C4_all_256_cuts_in_0123
+#print axioms SimplexOrientations.C4_witness_cut_one
+#print axioms SimplexOrientations.C4_every_vertex_has_nonfixed_projection
+#print axioms SimplexOrientations.N4_opposite_sign_realizations
+#print axioms SimplexOrientations.N4_all_8_extreme_projections_fixed
+#print axioms SimplexOrientations.multilinear_dominance_pos
+
+def main : IO Unit :=
+  IO.println "AUDIT_AXIOMS_COMPLETE"
